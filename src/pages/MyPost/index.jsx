@@ -4,17 +4,10 @@ import Layout from "@/components/Layout";
 import { getAllPosts, deletePost } from "@/components/services/postService";
 
 const getLoggedInUser = () => {
-  let token = localStorage.getItem("token");
-  if (!token) return null;
-  if (token.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(token);
-      token = parsed.token || parsed.accessToken || token;
-    } catch (e) {}
-  }
+  const userStr = localStorage.getItem("user");
+  if (!userStr) return null;
   try {
-    const payloadBase64 = token.split(".")[1];
-    return JSON.parse(atob(payloadBase64));
+    return JSON.parse(userStr);
   } catch (e) {
     return null;
   }
@@ -38,7 +31,12 @@ export default function MyPost() {
         setLoading(true);
         const data = await getAllPosts();
         const allPosts = data.items || data;
-        setPosts(allPosts);
+        const filtered = allPosts.filter(
+          (post) =>
+            post.author?._id === currentUser?.id ||
+            post.author === currentUser?.id
+        );
+        setPosts(filtered);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -160,7 +158,7 @@ export default function MyPost() {
                               <path d="M15 6a2 2 0 0 0-4 0"></path>
                             </svg>
                           </Link>
-                          {post.author?._id === currentUser?.sub && (
+                          {post.author?._id === currentUser?.id && (
                             <button
                               onClick={() => handleDelete(post._id, post.title)}
                               className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-60 h-9 w-11 rounded-[10px] bg-red-500 text-white shadow-none hover:bg-red-600 cursor-pointer"

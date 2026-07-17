@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { loginUser } from "../../components/services/authService";
+import { loginUser, getMe } from "../../components/services/authService";
 
 export default function Login() {
   const logoBase64 =
@@ -14,18 +14,32 @@ export default function Login() {
 
   const handleLogin = async (e) => {
     if (e) e.preventDefault();
+    if (!email.trim() || !password.trim()) {
+      setError("Vui lòng điền đầy đủ email và mật khẩu");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       const response = await loginUser(email, password);
-      const token = response.data?.accessToken || response.data?.token || response.data;
-      localStorage.setItem(
-        "token",
-        typeof token === "object" ? (token.accessToken || token.token || JSON.stringify(token)) : token,
-      );
+      const token =
+        response.data?.accessToken || response.data?.token || response.data;
+      const rawToken =
+        typeof token === "object"
+          ? token.accessToken || token.token || JSON.stringify(token)
+          : token;
+      localStorage.setItem("token", rawToken);
+
+      // Gọi tiếp API /auth/me để lấy thông tin user
+      const meResponse = await getMe(rawToken);
+      const userData = meResponse.data?.user || meResponse.data;
+      localStorage.setItem("user", JSON.stringify(userData));
+
       window.location.href = "/";
     } catch (err) {
-      setError("Sai email hoặc mật khẩu");
+      setError(
+        err.response?.data?.message || err.message || "Sai email hoặc mật khẩu",
+      );
     } finally {
       setLoading(false);
     }

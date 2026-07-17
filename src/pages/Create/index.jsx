@@ -11,38 +11,9 @@ export default function Create() {
   const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [listPost, setListPost] = React.useState(() => {
-    const savedPosts = localStorage.getItem("posts");
-    return savedPosts ? JSON.parse(savedPosts) : [];
-  });
 
-  const addTask = (task) => {
-    const newTask = {
-      _id: Date.now(),
-      text: task,
-      title,
-      content,
-      image,
-      tags,
-      completed: false,
-    };
-
-    const updatedTasks = [...listPost, newTask];
-    setListPost(updatedTasks);
-    localStorage.setItem("posts", JSON.stringify(updatedTasks));
-  };
-  const [inputValue, setInputValue] = React.useState("");
-
-  const handlePost = (e) => {
-    e.preventDefault();
-    if (inputValue.trim() !== "") {
-      addTask(inputValue.trim());
-      setInputValue("");
-    }
-  };
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
-  // tạo state cho id bài đăng theo ngày
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -55,55 +26,58 @@ export default function Create() {
     let editorInstance = null;
 
     const initEditor = () => {
-      if (window.tinymce) {
-        window.tinymce.init({
-          selector: "#tiny-editor",
-          height: 420,
-          menubar: true,
-          plugins: [
-            "advlist",
-            "autolink",
-            "lists",
-            "link",
-            "image",
-            "charmap",
-            "preview",
-            "anchor",
-            "searchreplace",
-            "visualblocks",
-            "code",
-            "fullscreen",
-            "insertdatetime",
-            "media",
-            "table",
-            "help",
-            "wordcount",
-          ],
-          toolbar:
-            "undo redo | blocks | bold italic | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image | code",
-          branding: false,
-          promotion: false,
-          setup: (editor) => {
-            editorInstance = editor;
-            editor.on("change keyup undo redo", () => {
-              setContent(editor.getContent());
-            });
-          },
-          skin: "oxide",
-          content_css: "default",
-        });
+      if (!window.tinymce) return;
+
+      // Clean up any existing editor instance with this id first
+      if (window.tinymce.get("tiny-editor")) {
+        window.tinymce.remove("#tiny-editor");
       }
+
+      window.tinymce.init({
+        selector: "#tiny-editor",
+        height: 420,
+        menubar: true,
+        plugins: [
+          "advlist",
+          "autolink",
+          "lists",
+          "link",
+          "image",
+          "charmap",
+          "preview",
+          "anchor",
+          "searchreplace",
+          "visualblocks",
+          "code",
+          "fullscreen",
+          "insertdatetime",
+          "media",
+          "table",
+          "help",
+          "wordcount",
+        ],
+        toolbar:
+          "undo redo | blocks | bold italic | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image | code",
+        branding: false,
+        promotion: false,
+        setup: (editor) => {
+          editorInstance = editor;
+          editor.on("change keyup undo redo", () => {
+            setContent(editor.getContent());
+          });
+        },
+        skin: "oxide",
+        content_css: "default",
+      });
     };
 
-    const scriptId = "tinymce-cdn-script";
-    let script = document.getElementById(scriptId);
+    const scriptUrl = "https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js";
+    let script = document.querySelector(`script[src="${scriptUrl}"]`);
 
     if (!window.tinymce) {
       if (!script) {
         script = document.createElement("script");
-        script.id = scriptId;
-        script.src =
-          "https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js";
+        script.src = scriptUrl;
         script.referrerPolicy = "origin";
         document.body.appendChild(script);
       }
@@ -119,36 +93,11 @@ export default function Create() {
       if (window.tinymce) {
         window.tinymce.remove("#tiny-editor");
       }
+      if (script) {
+        script.removeEventListener("load", initEditor);
+      }
     };
   }, []);
-
-  const handleImageClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImage(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleAddTag = () => {
-    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
-      //content=tagInput
-      setContent(tagInput.trim());
-      setTags([...tags, tagInput.trim()]);
-      setTagInput("");
-    }
-  };
-
-  const handleRemoveTag = (tagToRemove) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -172,7 +121,7 @@ export default function Create() {
     }
 
     setLoading(true);
-    setError("");
+    setError(null);
 
     try {
       const postData = {
@@ -182,21 +131,42 @@ export default function Create() {
           image ||
           "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80",
         tags,
-        category: tags[0] || "General",
       };
 
       await createPost(postData);
       alert("Blog created successfully!");
       navigate("/home");
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Failed to create blog post",
-      );
+      setError("Failed to create blog post");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImageClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddTag = () => {
+    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+      setTags([...tags, tagInput.trim()]);
+      setTagInput("");
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove) => {
+    setTags(tags.filter((t) => t !== tagToRemove));
   };
 
   return (
@@ -360,7 +330,7 @@ export default function Create() {
             <button
               type="submit"
               disabled={loading}
-              onClick={handlePost}
+              onClick={handleSubmit}
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-60 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 h-9 rounded-md px-4 text-sm cursor-pointer"
             >
               {loading ? "Creating..." : "Create Blog"}

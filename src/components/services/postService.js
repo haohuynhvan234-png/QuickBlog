@@ -17,12 +17,16 @@ const getRawToken = () => {
   return token;
 };
 
-const handleResponse = async (response) => {
+const handleResponse = async (response, requestToken) => {
   if (!response.ok) {
     if (response.status === 401) {
-      localStorage.removeItem("token");
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
+      const currentToken = getRawToken();
+      if (currentToken === requestToken) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
+        }
       }
     }
     const errorData = await response.json().catch(() => ({}));
@@ -62,9 +66,13 @@ export const deletePost = async (id) => {
   
   if (!response.ok) {
     if (response.status === 401) {
-      localStorage.removeItem("token");
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
+      const currentToken = getRawToken();
+      if (currentToken === token) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
+        }
       }
     }
     const errorData = await response.json().catch(() => ({}));
@@ -87,5 +95,5 @@ export const createPost = async (postData) => {
     body: JSON.stringify(postData),
   });
 
-  return handleResponse(response);
+  return handleResponse(response, token);
 };

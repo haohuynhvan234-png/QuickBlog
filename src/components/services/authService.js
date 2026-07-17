@@ -9,3 +9,46 @@ export const loginUser = (email, password) => {
 export const registerUser = (email, username, password) => {
   return axios.post(`${API}/auth/register`, { email, username, password });
 };
+
+export const getMe = (token) => {
+  return axios.get(`${API}/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};
+
+const getRawTokenFromValue = (token) => {
+  if (!token) return null;
+  if (token.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(token);
+      return parsed.accessToken || parsed.token || token;
+    } catch (e) {
+      return token;
+    }
+  }
+  return token;
+};
+
+// Cấu hình interceptor toàn cục cho Axios để xử lý 401 Unauthorized an toàn
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      const authHeader = error.config.headers?.Authorization;
+      const requestToken = getRawTokenFromValue(authHeader?.replace("Bearer ", ""));
+      const currentToken = getRawTokenFromValue(localStorage.getItem("token"));
+      
+      // Chỉ xoá token và redirect về login nếu token hiện tại vẫn trùng khớp với token bị lỗi 401
+      if (currentToken === requestToken) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
