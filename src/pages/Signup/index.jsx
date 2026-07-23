@@ -1,8 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { registerUser } from "../../components/services/authService";
+import {
+  registerUser,
+  getStoredToken,
+} from "../../components/services/authService";
 
 export default function Signup() {
+  useEffect(() => {
+    if (getStoredToken()) {
+      window.location.href = "/home";
+    }
+  }, []);
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Moon, Sun, User, Plus } from "lucide-react";
-import { clearStoredAuth } from "@/components/services/authService";
 
 const Header = ({ isDarkMode, toggleDarkMode }) => {
-  const [isLoggedIn, setIsLoggedIn] = useState(
-    () => !!localStorage.getItem("token"),
-  );
+  // Lấy trạng thái đăng nhập thực tế từ localStorage
+  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
   const [showDropdown, setShowDropdown] = useState(false);
-  const [currentUser, setCurrentUser] = useState(() => {
+
+  const currentUser = (() => {
     const userStr = localStorage.getItem("user");
     if (!userStr) return null;
     try {
@@ -16,32 +15,12 @@ const Header = ({ isDarkMode, toggleDarkMode }) => {
     } catch (e) {
       return null;
     }
-  });
-
-  useEffect(() => {
-    const syncAuthState = () => {
-      setIsLoggedIn(!!localStorage.getItem("token"));
-      const userStr = localStorage.getItem("user");
-      if (!userStr) {
-        setCurrentUser(null);
-        return;
-      }
-      try {
-        setCurrentUser(JSON.parse(userStr));
-      } catch (e) {
-        setCurrentUser(null);
-      }
-    };
-
-    syncAuthState();
-    window.addEventListener("storage", syncAuthState);
-    return () => window.removeEventListener("storage", syncAuthState);
-  }, []);
+  })();
 
   const handleLogout = () => {
-    clearStoredAuth();
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
     setIsLoggedIn(false);
-    setCurrentUser(null);
     setShowDropdown(false);
     window.location.href = "/login";
   };

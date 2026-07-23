@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -12,7 +12,6 @@ import BlogDetails from "./pages/BlogDetails";
 import MyPost from "./pages/MyPost";
 import Create from "./pages/Create";
 import UserManagement from "./pages/UserManagement";
-import { ProtectedRoute, AdminRoute } from "./components/ProtectedRoute";
 
 function App() {
   return (
@@ -26,30 +25,9 @@ function App() {
             <Route path="/home" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
-            <Route
-              path="/create"
-              element={
-                <ProtectedRoute>
-                  <Create />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/mypost"
-              element={
-                <ProtectedRoute>
-                  <MyPost />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/user-management"
-              element={
-                <AdminRoute>
-                  <UserManagement />
-                </AdminRoute>
-              }
-            />
+            <Route path="/create" element={<Create />} />
+            <Route path="/mypost" element={<MyPost />} />
+            <Route path="/user-management" element={<UserManagement />} />
             <Route path="/posts/:id" element={<BlogDetails />} />
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>

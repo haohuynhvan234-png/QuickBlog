@@ -2,9 +2,26 @@ import axios from "axios";
 
 const API = "https://api-blog-af3u.onrender.com/api";
 
-const getRawTokenFromValue = (token) => {
+export const loginUser = (email, password) => {
+  return axios.post(`${API}/auth/login`, { email, password });
+};
+
+export const registerUser = (email, username, password) => {
+  return axios.post(`${API}/auth/register`, { email, username, password });
+};
+
+export const getMe = (token) => {
+  return axios.get(`${API}/auth/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};
+
+export const getStoredToken = () => {
+  const token = localStorage.getItem("token");
   if (!token) return null;
-  if (typeof token !== "string") token = String(token);
+
   if (token.startsWith("{")) {
     try {
       const parsed = JSON.parse(token);
@@ -13,11 +30,9 @@ const getRawTokenFromValue = (token) => {
       return token;
     }
   }
+
   return token;
 };
-
-export const getStoredToken = () =>
-  getRawTokenFromValue(localStorage.getItem("token"));
 
 export const getStoredUser = () => {
   const userStr = localStorage.getItem("user");
@@ -29,57 +44,30 @@ export const getStoredUser = () => {
   }
 };
 
-export const setStoredToken = (token) => {
-  localStorage.setItem("token", token);
-};
+export const isLoggedIn = () => !!getStoredToken();
 
-export const setStoredUser = (user) => {
-  localStorage.setItem("user", JSON.stringify(user));
-};
-
-export const clearStoredAuth = () => {
+export const logout = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
+  if (typeof window !== "undefined") {
+    window.location.href = "/login";
+  }
 };
 
-export const isAuthenticated = () => !!getStoredToken();
-
-export const getAuthHeaders = () => {
-  const token = getStoredToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
-axios.interceptors.request.use(
-  (config) => {
-    const token = getStoredToken();
-    if (token) {
-      config.headers = {
-        ...config.headers,
-        Authorization: `Bearer ${token}`,
-      };
+const getRawTokenFromValue = (token) => {
+  if (!token) return null;
+  if (token.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(token);
+      return parsed.accessToken || parsed.token || token;
+    } catch (e) {
+      return token;
     }
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
-
-export const loginUser = (email, password) => {
-  return axios.post(`${API}/auth/login`, { email, password });
+  }
+  return token;
 };
 
-export const registerUser = (email, username, password) => {
-  return axios.post(`${API}/auth/register`, { email, username, password });
-};
-
-export const getMe = (token) => {
-  const authToken = token || getStoredToken();
-  return axios.get(`${API}/auth/me`, {
-    headers: {
-      Authorization: `Bearer ${authToken}`,
-    },
-  });
-};
-
+// Cấu hình interceptor toàn cục cho Axios để xử lý 401 Unauthorized an toàn
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -88,10 +76,12 @@ axios.interceptors.response.use(
       const requestToken = getRawTokenFromValue(
         authHeader?.replace("Bearer ", ""),
       );
-      const currentToken = getStoredToken();
+      const currentToken = getRawTokenFromValue(localStorage.getItem("token"));
 
-      if (currentToken && requestToken && currentToken === requestToken) {
-        clearStoredAuth();
+      // Chỉ xoá token và redirect về login nếu token hiện tại vẫn trùng khớp với token bị lỗi 401
+      if (currentToken === requestToken) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
         if (typeof window !== "undefined") {
           window.location.href = "/login";
         }

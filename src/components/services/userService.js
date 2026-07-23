@@ -1,9 +1,10 @@
 import axios from "axios";
+import { getStoredToken } from "./authService";
 
 const API = "https://api-blog-af3u.onrender.com/api/users";
 
 const getHeaders = () => {
-  const token = localStorage.getItem("token");
+  const token = getStoredToken();
   return {
     headers: {
       Authorization: `Bearer ${token}`,
