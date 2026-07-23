@@ -44,16 +44,14 @@ const Header = ({ isDarkMode, toggleDarkMode }) => {
           />
         </Link>
         <div className="flex items-center gap-2 sm:gap-5">
-          {isLoggedIn && (
-            <Link
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-60 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 h-8 rounded-md px-3 text-xs font-bold sm:h-9 sm:text-sm"
-              to="/create"
-              onClick={() => setShowDropdown(false)}
-            >
-              <Plus className="h-4 w-4" />
-              Create Blog
-            </Link>
-          )}
+          <Link
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-60 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 h-8 rounded-md px-3 text-xs font-bold sm:h-9 sm:text-sm"
+            to="/create"
+            onClick={() => setShowDropdown(false)}
+          >
+            <Plus className="h-4 w-4" />
+            Create Blog
+          </Link>
           <button
             onClick={toggleDarkMode}
             className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-60 dark:hover:bg-slate-800 h-9 w-9 text-slate-950 hover:bg-transparent dark:text-slate-50 sm:h-11 sm:w-11"

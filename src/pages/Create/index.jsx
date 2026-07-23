@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
-import { createPost } from "@/components/services/postService";
+import {
+  createPost,
+  uploadImageToCloudinary,
+} from "@/components/services/postService";
 
 export default function Create() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [image, setImage] = useState("");
+  const [imageFile, setImageFile] = useState(null);
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -71,7 +75,8 @@ export default function Create() {
       });
     };
 
-    const scriptUrl = "https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js";
+    const scriptUrl =
+      "https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js";
     let script = document.querySelector(`script[src="${scriptUrl}"]`);
 
     if (!window.tinymce) {
@@ -124,11 +129,17 @@ export default function Create() {
     setError(null);
 
     try {
+      let imageUrl = image;
+      if (imageFile) {
+        const uploadResult = await uploadImageToCloudinary(imageFile);
+        imageUrl = uploadResult.secure_url || uploadResult.url || imageUrl;
+      }
+
       const postData = {
         title,
         content: editorContent,
         image:
-          image ||
+          imageUrl ||
           "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80",
         tags,
       };
@@ -137,6 +148,7 @@ export default function Create() {
       alert("Blog created successfully!");
       navigate("/home");
     } catch (err) {
+      console.error(err);
       setError("Failed to create blog post");
     } finally {
       setLoading(false);
@@ -150,6 +162,7 @@ export default function Create() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      setImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         setImage(reader.result);
@@ -206,14 +219,10 @@ export default function Create() {
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3">
                     <button
                       type="button"
-                      onClick={handleImageClick}
-                      className="bg-white text-slate-900 font-semibold px-4 py-2 rounded-md hover:bg-slate-100 transition text-sm cursor-pointer"
-                    >
-                      Change Image
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setImage("")}
+                      onClick={() => {
+                        setImage("");
+                        setImageFile(null);
+                      }}
                       className="bg-red-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-red-700 transition text-sm cursor-pointer"
                     >
                       Remove
@@ -279,7 +288,6 @@ export default function Create() {
             </div>
           </label>
 
-          {/* Blog Tag Input */}
           <label className="block">
             <span className="mb-3 block font-semibold text-slate-900 dark:text-slate-100">
               Blog Tag
