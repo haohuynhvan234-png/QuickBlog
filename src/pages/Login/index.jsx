@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { loginUser, getMe } from "../../components/services/authService";
+import {
+  loginUser,
+  getMe,
+  setStoredToken,
+  setStoredUser,
+} from "../../components/services/authService";
 
 export default function Login() {
   const logoBase64 =
@@ -28,12 +33,12 @@ export default function Login() {
         typeof token === "object"
           ? token.accessToken || token.token || JSON.stringify(token)
           : token;
-      localStorage.setItem("token", rawToken);
+      setStoredToken(rawToken);
 
       // Gọi tiếp API /auth/me để lấy thông tin user
       const meResponse = await getMe(rawToken);
       const userData = meResponse.data?.user || meResponse.data;
-      localStorage.setItem("user", JSON.stringify(userData));
+      setStoredUser(userData);
 
       window.location.href = "/";
     } catch (err) {
